@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm --version)",
+      "Bash(cargo --version)",
+      "Bash(rustup --version)",
+      "Bash(curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs)",
+      "Bash(sh -s -- -y)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm create *)",
+      "Bash(pnpm add *)",
+      "Bash(npx shadcn@latest init --defaults --yes)",
+      "Bash(npx shadcn@latest add button dialog sheet dropdown-menu input label badge select textarea separator scroll-area tooltip popover command table form skeleton avatar toast --yes)",
+      "Bash(npx shadcn@latest add button --yes)",
+      "Bash(npx shadcn@latest add dialog sheet dropdown-menu input label badge select textarea separator scroll-area tooltip popover command table form skeleton avatar --yes)",
+      "Bash(pnpm tsc *)",
+      "Bash(pnpm build *)",
+      "Bash(supabase db *)",
+      "Bash(npx supabase *)",
+      "Bash(cat .env.local)",
+      "Bash(cat apps/web/.env.local)"
+    ]
+  }
+}

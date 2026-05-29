@@ -42,6 +42,22 @@ export function suggestStage(entry: FolderEntry): ProjectStatus {
   return "in_progress";
 }
 
+/**
+ * Rough audio duration estimate based on audio file sizes.
+ * Assumes WAV/AIFF at 44.1kHz 24-bit stereo (~16 MB/min), which is
+ * Ableton's default recording format. Returns null if no audio data.
+ */
+export function estimateAudioDuration(audioSizeBytes: number): string | null {
+  if (!audioSizeBytes || audioSizeBytes === 0) return null;
+  const BYTES_PER_MINUTE = 16 * 1024 * 1024; // ~16 MB/min
+  const minutes = audioSizeBytes / BYTES_PER_MINUTE;
+  if (minutes < 0.5) return null;
+  if (minutes < 60) return `~${Math.round(minutes)} min`;
+  const hours = Math.floor(minutes / 60);
+  const mins = Math.round(minutes % 60);
+  return `~${hours}h ${mins}m`;
+}
+
 /** Format bytes into a human-readable string. */
 export function formatBytes(bytes: number): string {
   if (bytes === 0) return "0 B";

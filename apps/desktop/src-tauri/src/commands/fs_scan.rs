@@ -11,6 +11,7 @@ pub struct FolderEntry {
     pub last_modified: Option<i64>,
     pub size_bytes: u64,
     pub audio_file_count: u32,
+    pub audio_size_bytes: u64,
     pub has_session_file: bool,
     pub sub_folder_count: u32,
     pub total_file_count: u32,
@@ -63,6 +64,7 @@ fn detect_daw(dir: &Path) -> Option<String> {
 struct DirStats {
     size_bytes: u64,
     audio_file_count: u32,
+    audio_size_bytes: u64,
     has_session_file: bool,
     sub_folder_count: u32,
     total_file_count: u32,
@@ -72,6 +74,7 @@ fn collect_stats(dir: &Path, depth: u32) -> DirStats {
     let mut stats = DirStats {
         size_bytes: 0,
         audio_file_count: 0,
+        audio_size_bytes: 0,
         has_session_file: false,
         sub_folder_count: 0,
         total_file_count: 0,
@@ -102,6 +105,7 @@ fn collect_stats(dir: &Path, depth: u32) -> DirStats {
                 let child = collect_stats(&path, depth + 1);
                 stats.size_bytes += child.size_bytes;
                 stats.audio_file_count += child.audio_file_count;
+                stats.audio_size_bytes += child.audio_size_bytes;
                 stats.has_session_file = stats.has_session_file || child.has_session_file;
                 stats.total_file_count += child.total_file_count;
                 // Don't add sub_folder_count recursively — only track top-level
@@ -118,6 +122,7 @@ fn collect_stats(dir: &Path, depth: u32) -> DirStats {
                 // Check audio extensions
                 if AUDIO_EXTENSIONS.contains(&ext_lower.as_str()) {
                     stats.audio_file_count += 1;
+                    stats.audio_size_bytes += file_size;
                 }
 
                 // Check DAW session extensions
@@ -134,6 +139,103 @@ fn collect_stats(dir: &Path, depth: u32) -> DirStats {
     stats
 }
 
+/// Returns true if `dir` directly contains a DAW session file (shallow check only).
+fn has_direct_session_file(dir: &Path) -> bool {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return false;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        // .logicx is a directory bundle
+        if path.is_dir() {
+            if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+                if ext.to_lowercase() == "logicx" {
+                    return true;
+                }
+            }
+        } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+            let ext_lower = ext.to_lowercase();
+            if DAW_EXTENSIONS.iter().any(|(daw_ext, _)| ext_lower == *daw_ext) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Returns the direct non-hidden subdirectories of `dir`.
+fn direct_subdirs(dir: &Path) -> Vec<std::path::PathBuf> {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return vec![];
+    };
+    entries
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().to_string();
+            if name.starts_with('.') {
+                return None;
+            }
+            let path = e.path();
+            if path.is_dir() { Some(path) } else { None }
+        })
+        .collect()
+}
+
+/// Recursively discovers project folders under `dir`.
+///
+/// A folder is treated as a project if it directly contains a DAW session file,
+/// or if it is a leaf directory (no subdirs) — those are idea/reference folders.
+/// A folder with subdirs but no direct session file is treated as a container
+/// and recursed into, up to `max_depth`.
+fn discover_projects(dir: &Path, depth: u32, max_depth: u32, result: &mut Vec<FolderEntry>) {
+    let Ok(read) = fs::read_dir(dir) else { return };
+
+    for entry in read.flatten() {
+        let meta = match entry.metadata() {
+            Ok(m) => m,
+            Err(_) => continue,
+        };
+        if !meta.is_dir() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with('.') {
+            continue;
+        }
+
+        let path = entry.path();
+        let subdirs = direct_subdirs(&path);
+        let is_project = has_direct_session_file(&path) || subdirs.is_empty();
+
+        if is_project || depth >= max_depth {
+            let entry_path = path.to_string_lossy().to_string();
+            let last_modified = meta
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                .map(|d| d.as_secs() as i64);
+            let daw_hint = detect_daw(&path);
+            let stats = collect_stats(&path, 0);
+
+            result.push(FolderEntry {
+                name,
+                path: entry_path,
+                daw_hint,
+                last_modified,
+                size_bytes: stats.size_bytes,
+                audio_file_count: stats.audio_file_count,
+                audio_size_bytes: stats.audio_size_bytes,
+                has_session_file: stats.has_session_file,
+                sub_folder_count: stats.sub_folder_count,
+                total_file_count: stats.total_file_count,
+            });
+        } else {
+            // Container folder — recurse to find projects inside
+            discover_projects(&path, depth + 1, max_depth, result);
+        }
+    }
+}
+
 #[tauri::command]
 pub async fn scan_daw_folder(path: String) -> Result<Vec<FolderEntry>, String> {
     let root = Path::new(&path);
@@ -141,47 +243,8 @@ pub async fn scan_daw_folder(path: String) -> Result<Vec<FolderEntry>, String> {
         return Err(format!("Path is not a directory: {}", path));
     }
 
-    let entries = fs::read_dir(root).map_err(|e| e.to_string())?;
     let mut result: Vec<FolderEntry> = Vec::new();
-
-    for entry in entries.flatten() {
-        let meta = match entry.metadata() {
-            Ok(m) => m,
-            Err(_) => continue,
-        };
-
-        if !meta.is_dir() {
-            continue;
-        }
-
-        let name = entry.file_name().to_string_lossy().to_string();
-        if name.starts_with('.') {
-            continue;
-        }
-
-        let entry_path = entry.path().to_string_lossy().to_string();
-        let last_modified = meta
-            .modified()
-            .ok()
-            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-            .map(|d| d.as_secs() as i64);
-
-        let daw_hint = detect_daw(&entry.path());
-        let stats = collect_stats(&entry.path(), 0);
-
-        result.push(FolderEntry {
-            name,
-            path: entry_path,
-            daw_hint,
-            last_modified,
-            size_bytes: stats.size_bytes,
-            audio_file_count: stats.audio_file_count,
-            has_session_file: stats.has_session_file,
-            sub_folder_count: stats.sub_folder_count,
-            total_file_count: stats.total_file_count,
-        });
-    }
-
+    discover_projects(root, 0, 3, &mut result);
     result.sort_by(|a, b| b.last_modified.cmp(&a.last_modified));
     Ok(result)
 }

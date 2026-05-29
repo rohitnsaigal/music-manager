@@ -18,7 +18,14 @@
       "Bash(supabase db *)",
       "Bash(npx supabase *)",
       "Bash(cat .env.local)",
-      "Bash(cat apps/web/.env.local)"
+      "Bash(cat apps/web/.env.local)",
+      "Bash(gh --version)",
+      "Bash(gh auth *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(pnpm vitest *)",
+      "Bash(cargo check *)",
+      "Bash(wait)"
     ]
   }
 }

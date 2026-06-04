@@ -19,6 +19,14 @@ import type { ProjectStatus } from "@music-manager/types";
 
 const DAW_CHIPS = ["Ableton Live", "Logic Pro", "FL Studio", "Pro Tools", "Reaper"];
 
+function isValidEmail(s: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
+}
+
+function deriveNameFromEmail(email: string) {
+  return email.split("@")[0].replace(/[._-]+/g, " ");
+}
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function formatElapsed(ms: number): string {
@@ -230,7 +238,8 @@ function SessionWorkspace() {
   const [daw, setDaw] = useState(project?.daw ?? "");
   const [syncing, setSyncing] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [collabInput, setCollabInput] = useState("");
+  const [collabEmail, setCollabEmail] = useState("");
+  const [collabName, setCollabName] = useState("");
 
   // Sync local metadata when project loads
   useEffect(() => {
@@ -285,22 +294,72 @@ function SessionWorkspace() {
   }
 
   function handleAddCollaborator() {
-    const val = collabInput.trim();
-    if (!val || !projectId) return;
-    const isEmail = val.includes("@");
-    const name = isEmail ? val.split("@")[0] : val;
+    const email = collabEmail.trim();
+    if (!isValidEmail(email) || !projectId) return;
+    const name = collabName.trim() || deriveNameFromEmail(email);
     addCollaborator.mutate(
-      { projectId, name, email: isEmail ? val : undefined },
-      { onSuccess: () => setCollabInput("") }
+      { projectId, name, email },
+      {
+        onSuccess: () => {
+          setCollabEmail("");
+          setCollabName("");
+        },
+      }
     );
   }
 
+  function sendNotesToCollaborators() {
+    const recipients = (collaborators ?? []).filter((c) => c.email);
+    if (!recipients.length || !lyricsText.trim() || !project) return;
+
+    const to = recipients.map((c) => c.email).join(",");
+    const subject = encodeURIComponent(`Session notes: ${project.title}`);
+    const date = new Date().toLocaleDateString(undefined, {
+      weekday: "long", month: "long", day: "numeric",
+    });
+    const body = encodeURIComponent(
+      [
+        `Hi,`,
+        ``,
+        `Here are the notes from our session on ${date}:`,
+        ``,
+        `---`,
+        lyricsText,
+        `---`,
+        ``,
+        `Project: ${project.title}`,
+        `Duration: ${formatElapsed(elapsed)}`,
+        goalTag ? `Goal: ${goalTag}` : "",
+        ``,
+        `Sent via Music Manager`,
+      ]
+        .filter((line) => line !== null)
+        .join("\n")
+    );
+
+    window.open(`mailto:${to}?subject=${subject}&body=${body}`, "_blank");
+  }
+
+  // Flush save + send notes when the window/tab is closed
+  useEffect(() => {
+    function onBeforeUnload() {
+      if (saveTimer.current) {
+        clearTimeout(saveTimer.current);
+        saveLyrics(lyricsText);
+      }
+      sendNotesToCollaborators();
+    }
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lyricsText, collaborators, project, elapsed, goalTag]);
+
   function handleEndSession() {
-    // Flush any pending lyrics save
     if (saveTimer.current) {
       clearTimeout(saveTimer.current);
       saveLyrics(lyricsText);
     }
+    sendNotesToCollaborators();
     endSession();
     router.replace("/projects");
   }
@@ -524,22 +583,41 @@ function SessionWorkspace() {
               </div>
             )}
 
-            <div className="flex gap-1.5">
+            <div className="space-y-1.5">
               <input
-                type="text"
-                value={collabInput}
-                onChange={(e) => setCollabInput(e.target.value)}
+                type="email"
+                value={collabEmail}
+                onChange={(e) => setCollabEmail(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleAddCollaborator()}
-                placeholder="Name or email"
-                className="flex-1 bg-[#141414] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-[#444] focus:outline-none focus:border-indigo-500 transition-colors"
+                placeholder="Email address*"
+                className={`w-full bg-[#141414] border rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-[#444] focus:outline-none transition-colors ${
+                  collabEmail && !isValidEmail(collabEmail)
+                    ? "border-red-500/50 focus:border-red-500"
+                    : "border-[#2a2a2a] focus:border-indigo-500"
+                }`}
               />
-              <button
-                onClick={handleAddCollaborator}
-                disabled={!collabInput.trim() || addCollaborator.isPending}
-                className="px-2.5 py-1.5 bg-[#1e1e1e] hover:bg-[#2a2a2a] text-xs text-[#888] hover:text-white rounded-lg transition-colors disabled:opacity-40"
-              >
-                {addCollaborator.isPending ? <Loader2 size={11} className="animate-spin" /> : "Add"}
-              </button>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={collabName}
+                  onChange={(e) => setCollabName(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleAddCollaborator()}
+                  placeholder="Name (optional)"
+                  className="flex-1 bg-[#141414] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-[#444] focus:outline-none focus:border-indigo-500 transition-colors"
+                />
+                <button
+                  onClick={handleAddCollaborator}
+                  disabled={!isValidEmail(collabEmail) || addCollaborator.isPending}
+                  className="px-2.5 py-1.5 bg-[#1e1e1e] hover:bg-[#2a2a2a] text-xs text-[#888] hover:text-white rounded-lg transition-colors disabled:opacity-40"
+                >
+                  {addCollaborator.isPending ? <Loader2 size={11} className="animate-spin" /> : "Add"}
+                </button>
+              </div>
+              {(collaborators ?? []).some(c => c.email) && lyricsText.trim() && (
+                <p className="text-[10px] text-[#444] leading-tight">
+                  Notes will be emailed when you end the session.
+                </p>
+              )}
             </div>
           </div>
 

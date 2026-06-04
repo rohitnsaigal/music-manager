@@ -35,15 +35,15 @@ export function useAddCollaborator() {
       email,
     }: {
       projectId: string;
-      name: string;
-      email?: string;
+      name: string;   // derived from email if not provided
+      email: string;  // always required
     }) => {
       const { data, error } = await supabase
         .from("collaborators")
         .insert({
           project_id: projectId,
           name,
-          email: email ?? null,
+          email,
           role: "collaborator",
         })
         .select()

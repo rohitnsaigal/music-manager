@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, FolderOpen, Loader2, RefreshCw, Zap } from "lucide-react";
+import { ArrowLeft, Check, Copy, FolderOpen, Loader2, RefreshCw, UserPlus, X, Zap } from "lucide-react";
 import { useProjects, useUpdateProject } from "@/hooks/useProjects";
+import { useCollaborators, useAddCollaborator, useRemoveCollaborator } from "@/hooks/useCollaborators";
 import { useAuth } from "@/providers/AuthProvider";
 import { useSessionStore } from "@/stores/sessionStore";
 import { isTauri } from "@/lib/tauri/platform";
@@ -13,9 +14,10 @@ import {
   PROJECT_STATUSES,
   PROJECT_STATUS_LABELS,
   PROJECT_STATUS_COLORS,
-  DAWS,
 } from "@music-manager/types";
 import type { ProjectStatus } from "@music-manager/types";
+
+const DAW_CHIPS = ["Ableton Live", "Logic Pro", "FL Studio", "Pro Tools", "Reaper"];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -169,6 +171,9 @@ function SessionWorkspace() {
   const { projectId, startedAt, goalTag, endSession } = useSessionStore();
   const { data: projects } = useProjects(user?.id);
   const updateProject = useUpdateProject();
+  const { data: collaborators } = useCollaborators(projectId);
+  const addCollaborator = useAddCollaborator();
+  const removeCollaborator = useRemoveCollaborator();
 
   const project = projects?.find((p) => p.id === projectId);
 
@@ -224,6 +229,8 @@ function SessionWorkspace() {
   const [genre, setGenre] = useState(project?.genre ?? "");
   const [daw, setDaw] = useState(project?.daw ?? "");
   const [syncing, setSyncing] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [collabInput, setCollabInput] = useState("");
 
   // Sync local metadata when project loads
   useEffect(() => {
@@ -269,6 +276,23 @@ function SessionWorkspace() {
     } finally {
       setSyncing(false);
     }
+  }
+
+  function handleCopyLyrics() {
+    navigator.clipboard.writeText(lyricsText);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  function handleAddCollaborator() {
+    const val = collabInput.trim();
+    if (!val || !projectId) return;
+    const isEmail = val.includes("@");
+    const name = isEmail ? val.split("@")[0] : val;
+    addCollaborator.mutate(
+      { projectId, name, email: isEmail ? val : undefined },
+      { onSuccess: () => setCollabInput("") }
+    );
   }
 
   function handleEndSession() {
@@ -337,18 +361,28 @@ function SessionWorkspace() {
         <div className="flex-1 flex flex-col min-w-0 border-r border-[#1a1a1a]">
           <div className="px-6 pt-4 pb-2 flex items-center justify-between">
             <p className="text-xs text-[#555] uppercase tracking-wide">Lyrics / Notes</p>
-            <span className="text-xs text-[#444]">
-              {saveState === "saving" && (
-                <span className="flex items-center gap-1">
-                  <Loader2 size={10} className="animate-spin" /> Saving…
-                </span>
-              )}
-              {saveState === "saved" && (
-                <span className="flex items-center gap-1 text-green-500/70">
-                  <Check size={10} /> Saved
-                </span>
-              )}
-            </span>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={handleCopyLyrics}
+                disabled={!lyricsText}
+                className="flex items-center gap-1 text-xs text-[#555] hover:text-white disabled:opacity-30 transition-colors"
+              >
+                {copied ? <Check size={11} className="text-green-400" /> : <Copy size={11} />}
+                <span className={copied ? "text-green-400" : ""}>{copied ? "Copied" : "Copy"}</span>
+              </button>
+              <span className="text-xs text-[#444]">
+                {saveState === "saving" && (
+                  <span className="flex items-center gap-1">
+                    <Loader2 size={10} className="animate-spin" /> Saving…
+                  </span>
+                )}
+                {saveState === "saved" && (
+                  <span className="flex items-center gap-1 text-green-500/70">
+                    <Check size={10} /> Saved
+                  </span>
+                )}
+              </span>
+            </div>
           </div>
           <textarea
             value={lyricsText}
@@ -434,21 +468,79 @@ function SessionWorkspace() {
           {/* DAW */}
           <div>
             <label className="text-xs text-[#555] mb-1.5 block">DAW</label>
-            <select
+            <input
+              type="text"
               value={daw}
-              onChange={(e) => {
-                setDaw(e.target.value);
-                saveField({ daw: e.target.value || null });
-              }}
-              className="w-full bg-[#141414] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors"
-            >
-              <option value="">—</option>
-              {DAWS.map((d) => (
-                <option key={d} value={d}>
+              onChange={(e) => setDaw(e.target.value)}
+              onBlur={() => saveField({ daw: daw || null })}
+              placeholder="e.g. Ableton Live"
+              className="w-full bg-[#141414] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm text-white placeholder-[#444] focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+            <div className="flex flex-wrap gap-1 mt-1.5">
+              {DAW_CHIPS.map((d) => (
+                <button
+                  key={d}
+                  onClick={() => { setDaw(d); saveField({ daw: d }); }}
+                  className={`px-1.5 py-0.5 text-[11px] rounded border transition-colors ${
+                    daw === d
+                      ? "border-indigo-500/50 text-indigo-400 bg-indigo-600/10"
+                      : "border-[#2a2a2a] text-[#555] hover:text-white hover:border-[#444]"
+                  }`}
+                >
                   {d}
-                </option>
+                </button>
               ))}
-            </select>
+            </div>
+          </div>
+
+          {/* Collaborators */}
+          <div>
+            <div className="flex items-center gap-1.5 mb-2">
+              <UserPlus size={11} className="text-[#555]" />
+              <p className="text-xs text-[#555]">Collaborators</p>
+            </div>
+
+            {collaborators && collaborators.length > 0 && (
+              <div className="space-y-1 mb-2">
+                {collaborators.map((c) => (
+                  <div
+                    key={c.id}
+                    className="flex items-center justify-between bg-[#141414] border border-[#1e1e1e] rounded-lg px-2.5 py-1.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs text-white truncate">{c.name}</p>
+                      {c.email && (
+                        <p className="text-[10px] text-[#555] truncate">{c.email}</p>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => removeCollaborator.mutate({ id: c.id, projectId: projectId! })}
+                      className="ml-2 text-[#444] hover:text-red-400 flex-shrink-0 transition-colors"
+                    >
+                      <X size={11} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                value={collabInput}
+                onChange={(e) => setCollabInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleAddCollaborator()}
+                placeholder="Name or email"
+                className="flex-1 bg-[#141414] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-[#444] focus:outline-none focus:border-indigo-500 transition-colors"
+              />
+              <button
+                onClick={handleAddCollaborator}
+                disabled={!collabInput.trim() || addCollaborator.isPending}
+                className="px-2.5 py-1.5 bg-[#1e1e1e] hover:bg-[#2a2a2a] text-xs text-[#888] hover:text-white rounded-lg transition-colors disabled:opacity-40"
+              >
+                {addCollaborator.isPending ? <Loader2 size={11} className="animate-spin" /> : "Add"}
+              </button>
+            </div>
           </div>
 
           {/* Sync from Ableton */}

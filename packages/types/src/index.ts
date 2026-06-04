@@ -76,6 +76,7 @@ export interface FolderEntry {
   size_bytes: number;
   // Rich metadata added by enhanced scanner
   audio_file_count?: number;
+  audio_size_bytes?: number;
   has_session_file?: boolean;
   sub_folder_count?: number;
   total_file_count?: number;

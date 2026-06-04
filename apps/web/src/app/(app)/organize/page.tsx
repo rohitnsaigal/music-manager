@@ -3,14 +3,13 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useOrganizeStore } from "@/stores/organizeStore";
-import { useCreateProject } from "@/hooks/useProjects";
+import { useBulkCreateProjects } from "@/hooks/useProjects";
 import { useAuth } from "@/providers/AuthProvider";
 import { PROJECT_STATUS_LABELS, PROJECT_STATUS_COLORS, PROJECT_STATUSES } from "@music-manager/types";
 import type { ProjectStatus } from "@music-manager/types";
 import type { Decision } from "@/stores/organizeStore";
-import { formatBytes } from "@/lib/tauri/analysis";
+import { formatBytes, estimateAudioDuration } from "@/lib/tauri/analysis";
 import { ArrowLeft, SkipForward, CheckCircle2, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 
 const STAGE_KEYS: Record<string, ProjectStatus> = {
   "1": "idea",
@@ -29,7 +28,7 @@ export default function OrganizePage() {
   const router = useRouter();
   const { user } = useAuth();
   const { entries, currentIndex, isComplete, decide, goBack, reset } = useOrganizeStore();
-  const createProject = useCreateProject();
+  const bulkCreate = useBulkCreateProjects();
 
   // Redirect to setup if no session
   useEffect(() => {
@@ -65,25 +64,24 @@ export default function OrganizePage() {
   async function createAll() {
     if (!user) return;
     const toCreate = entries.filter((e) => e.decision && e.decision !== "skip");
-    let created = 0;
-    for (const item of toCreate) {
-      try {
-        await createProject.mutateAsync({
-          userId: user.id,
+    if (toCreate.length === 0) return;
+
+    try {
+      await bulkCreate.mutateAsync({
+        userId: user.id,
+        projects: toCreate.map((item) => ({
           title: item.entry.name,
           status: item.decision as ProjectStatus,
           priority: "medium",
           daw: item.entry.daw_hint ?? undefined,
           linked_folder_path: item.entry.path,
-        });
-        created++;
-      } catch {
-        // continue
-      }
+        })),
+      });
+      reset();
+      router.replace("/projects");
+    } catch {
+      // toast is handled by the mutation's onError
     }
-    toast.success(`Created ${created} project${created !== 1 ? "s" : ""}`);
-    reset();
-    router.replace("/projects");
   }
 
   if (entries.length === 0) return null;
@@ -131,10 +129,10 @@ export default function OrganizePage() {
             </button>
             <button
               onClick={createAll}
-              disabled={assigned.length === 0 || createProject.isPending}
+              disabled={assigned.length === 0 || bulkCreate.isPending}
               className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm font-medium rounded-lg transition-colors"
             >
-              {createProject.isPending ? (
+              {bulkCreate.isPending ? (
                 <><Loader2 size={14} className="animate-spin" /> Creating…</>
               ) : (
                 `Create ${assigned.length} project${assigned.length !== 1 ? "s" : ""}`
@@ -214,11 +212,15 @@ export default function OrganizePage() {
           </div>
 
           {/* Stats grid */}
-          <div className="grid grid-cols-2 gap-px bg-[#1a1a1a]">
+          <div className="grid grid-cols-3 gap-px bg-[#1a1a1a]">
             {[
               { label: "Total files", value: entry.total_file_count ?? "—" },
               { label: "Audio files", value: entry.audio_file_count ?? "—" },
               { label: "Size", value: formatBytes(entry.size_bytes) },
+              {
+                label: "Est. audio",
+                value: estimateAudioDuration(entry.audio_size_bytes ?? 0) ?? "—",
+              },
               {
                 label: "Last modified",
                 value: entry.last_modified

@@ -143,3 +143,38 @@ export function useDeleteProject(): UseMutationResult<
     onError: () => toast.error("Failed to delete project"),
   });
 }
+
+type BulkCreateProjectInput = {
+  userId: string;
+  projects: Array<Omit<CreateProjectInput, "userId">>;
+};
+
+/**
+ * Inserts multiple projects in a single Supabase round-trip.
+ * Returns the created projects in insertion order.
+ */
+export function useBulkCreateProjects(): UseMutationResult<
+  Project[],
+  Error,
+  BulkCreateProjectInput
+> {
+  const qc = useQueryClient();
+  const supabase = getSupabaseClient();
+
+  return useMutation({
+    mutationFn: async ({ userId, projects }: BulkCreateProjectInput) => {
+      const rows = projects.map(({ ...rest }) => ({ user_id: userId, ...rest }));
+      const { data, error } = await supabase
+        .from("projects")
+        .insert(rows)
+        .select();
+      if (error) throw error;
+      return (data ?? []) as Project[];
+    },
+    onSuccess: (created) => {
+      qc.invalidateQueries({ queryKey: PROJECTS_KEY });
+      toast.success(`Created ${created.length} project${created.length !== 1 ? "s" : ""}`);
+    },
+    onError: () => toast.error("Failed to create projects"),
+  });
+}

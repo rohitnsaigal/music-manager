@@ -2,6 +2,10 @@
 
 The decisions behind the tech choices — not what the code does, but why it's structured this way.
 
+## Overview
+
+![Architecture diagram](./architecture-diagram.svg)
+
 ---
 
 ## Tauri over Electron

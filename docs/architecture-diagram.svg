@@ -1,0 +1,159 @@
+<svg viewBox="0 0 820 620" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, sans-serif">
+  <title>Music Manager Architecture Diagram</title>
+  <desc>Monorepo with Next.js web app, Tauri desktop wrapper, shared types package, and Supabase backend</desc>
+
+  <!-- Background -->
+  <rect width="820" height="620" fill="#0f0f10" rx="12"/>
+
+  <!-- Legend -->
+  <text x="24" y="26" font-size="11" fill="#555" font-weight="600" letter-spacing="0.08em">MUSIC MANAGER — MONOREPO (Turborepo + pnpm)</text>
+
+  <!-- ===== LAYER LABELS ===== -->
+  <text x="16" y="68" font-size="9.5" fill="#555" font-weight="600" letter-spacing="0.06em">DESKTOP LAYER</text>
+  <text x="16" y="198" font-size="9.5" fill="#555" font-weight="600" letter-spacing="0.06em">WEB APP  (Next.js 15 · App Router)</text>
+  <text x="16" y="500" font-size="9.5" fill="#555" font-weight="600" letter-spacing="0.06em">BACKEND</text>
+  <text x="620" y="198" font-size="9.5" fill="#555" font-weight="600" letter-spacing="0.06em">SHARED</text>
+
+  <!-- ===== TAURI DESKTOP BOX ===== -->
+  <rect x="16" y="75" width="580" height="100" rx="8" fill="none" stroke="#444" stroke-width="1" stroke-dasharray="5 3"/>
+  <text x="32" y="95" font-size="10" fill="#999" font-weight="600">apps/desktop  (Tauri)</text>
+
+  <!-- Tauri Rust Core -->
+  <rect x="32" y="103" width="200" height="60" rx="6" fill="#7c3aed22" stroke="#7c3aed" stroke-width="1.2"/>
+  <text x="132" y="126" text-anchor="middle" font-size="11" fill="#a78bfa" font-weight="600">Rust Core</text>
+  <text x="132" y="143" text-anchor="middle" font-size="9.5" fill="#bbb">src-tauri / tauri.conf.json</text>
+  <text x="132" y="156" text-anchor="middle" font-size="9" fill="#888">commands/fs_scan.rs</text>
+
+  <!-- Webview wrapper arrow -->
+  <line x1="232" y1="133" x2="280" y2="133" stroke="#555" stroke-width="1.2" marker-end="url(#arr)"/>
+  <text x="256" y="128" text-anchor="middle" font-size="8.5" fill="#777">wraps</text>
+
+  <!-- Webview label -->
+  <rect x="280" y="108" width="120" height="48" rx="6" fill="#1e293b" stroke="#444" stroke-width="1"/>
+  <text x="340" y="130" text-anchor="middle" font-size="10.5" fill="#ccc">WebView</text>
+  <text x="340" y="146" text-anchor="middle" font-size="9" fill="#888">(serves apps/web)</text>
+
+  <!-- IPC arrow -->
+  <line x1="400" y1="133" x2="448" y2="133" stroke="#555" stroke-width="1.2" marker-end="url(#arr)"/>
+  <text x="424" y="128" text-anchor="middle" font-size="8.5" fill="#777">IPC</text>
+
+  <!-- Tauri Commands -->
+  <rect x="448" y="103" width="130" height="60" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="513" y="126" text-anchor="middle" font-size="11" fill="#7dd3fc" font-weight="600">Tauri Commands</text>
+  <text x="513" y="143" text-anchor="middle" font-size="9" fill="#888">scan_folder</text>
+  <text x="513" y="156" text-anchor="middle" font-size="9" fill="#888">open_dialog</text>
+
+  <!-- ===== WEB APP LAYER ===== -->
+  <rect x="16" y="205" width="580" height="272" rx="8" fill="none" stroke="#333" stroke-width="1" stroke-dasharray="5 3"/>
+
+  <!-- Pages -->
+  <rect x="32" y="220" width="164" height="108" rx="6" fill="#0f172a" stroke="#333" stroke-width="1.2"/>
+  <text x="114" y="238" text-anchor="middle" font-size="10.5" fill="#ccc" font-weight="600">Pages (App Router)</text>
+  <text x="114" y="254" text-anchor="middle" font-size="9" fill="#888">(auth) login · callback</text>
+  <text x="114" y="268" text-anchor="middle" font-size="9" fill="#888">(app) organize</text>
+  <text x="114" y="281" text-anchor="middle" font-size="9" fill="#888">(app) projects · /board</text>
+  <text x="114" y="294" text-anchor="middle" font-size="9" fill="#888">(app) settings · /folders</text>
+  <text x="114" y="307" text-anchor="middle" font-size="9" fill="#888">(app) setup</text>
+
+  <!-- Components -->
+  <rect x="210" y="220" width="170" height="108" rx="6" fill="#0f172a" stroke="#333" stroke-width="1.2"/>
+  <text x="295" y="238" text-anchor="middle" font-size="10.5" fill="#ccc" font-weight="600">Components</text>
+  <text x="295" y="254" text-anchor="middle" font-size="9" fill="#888">layout/  AppSidebar · CommandPalette</text>
+  <text x="295" y="268" text-anchor="middle" font-size="9" fill="#888">folders/  FolderPicker · ScanResult</text>
+  <text x="295" y="282" text-anchor="middle" font-size="9" fill="#888">projects/  BoardView · ListView</text>
+  <text x="295" y="296" text-anchor="middle" font-size="9" fill="#888">           DetailPanel · Form</text>
+  <text x="295" y="310" text-anchor="middle" font-size="9" fill="#888">ui/  shadcn primitives</text>
+
+  <!-- State / Hooks -->
+  <rect x="394" y="220" width="170" height="108" rx="6" fill="#0f172a" stroke="#333" stroke-width="1.2"/>
+  <text x="479" y="238" text-anchor="middle" font-size="10.5" fill="#ccc" font-weight="600">State &amp; Hooks</text>
+  <text x="479" y="254" text-anchor="middle" font-size="9" fill="#888">stores/  organizeStore (Zustand)</text>
+  <text x="479" y="268" text-anchor="middle" font-size="9" fill="#888">         uiStore (Zustand)</text>
+  <text x="479" y="285" text-anchor="middle" font-size="9" fill="#888">hooks/  useProjects</text>
+  <text x="479" y="298" text-anchor="middle" font-size="9" fill="#888">        useFolderScan</text>
+  <text x="479" y="311" text-anchor="middle" font-size="9" fill="#888">        useTags</text>
+
+  <!-- Lib row -->
+  <rect x="32" y="342" width="248" height="120" rx="6" fill="#0f172a" stroke="#333" stroke-width="1.2"/>
+  <text x="156" y="360" text-anchor="middle" font-size="10.5" fill="#ccc" font-weight="600">lib/supabase</text>
+  <text x="156" y="378" text-anchor="middle" font-size="9" fill="#888">client.ts — singleton SupabaseClient</text>
+  <text x="156" y="395" text-anchor="middle" font-size="9" fill="#888">TanStack Query (QueryProvider)</text>
+  <text x="156" y="412" text-anchor="middle" font-size="9" fill="#888">AuthProvider (Supabase Auth)</text>
+  <text x="156" y="432" text-anchor="middle" font-size="9.5" fill="#ccc" font-weight="600">lib/tauri (browser bridge)</text>
+  <text x="156" y="449" text-anchor="middle" font-size="9" fill="#888">fs.ts · dialog.ts · analysis.ts · platform.ts</text>
+
+  <!-- Providers -->
+  <rect x="294" y="342" width="270" height="120" rx="6" fill="#0f172a" stroke="#333" stroke-width="1.2"/>
+  <text x="429" y="360" text-anchor="middle" font-size="10.5" fill="#ccc" font-weight="600">providers/</text>
+  <text x="429" y="378" text-anchor="middle" font-size="9" fill="#888">AuthProvider — session &amp; user context</text>
+  <text x="429" y="394" text-anchor="middle" font-size="9" fill="#888">QueryProvider — TanStack Query client</text>
+  <text x="429" y="415" text-anchor="middle" font-size="9.5" fill="#ccc" font-weight="600">Logic</text>
+  <text x="429" y="432" text-anchor="middle" font-size="9" fill="#888">analysis.ts — heuristic stage suggestion</text>
+  <text x="429" y="449" text-anchor="middle" font-size="9" fill="#888">(FolderEntry → ProjectStatus)</text>
+
+  <!-- ===== SHARED TYPES ===== -->
+  <rect x="618" y="205" width="184" height="160" rx="8" fill="#14290d" stroke="#4ade80" stroke-width="1.2"/>
+  <text x="710" y="224" text-anchor="middle" font-size="10.5" fill="#86efac" font-weight="600">packages/types</text>
+  <text x="710" y="243" text-anchor="middle" font-size="9" fill="#888">Project · Tag · ProjectTag</text>
+  <text x="710" y="257" text-anchor="middle" font-size="9" fill="#888">Collaborator · FolderEntry</text>
+  <text x="710" y="271" text-anchor="middle" font-size="9" fill="#888">FolderScan · UserSettings</text>
+  <text x="710" y="290" text-anchor="middle" font-size="9" fill="#888">ProjectStatus · ProjectPriority</text>
+  <text x="710" y="304" text-anchor="middle" font-size="9" fill="#888">CollaboratorRole</text>
+  <text x="710" y="323" text-anchor="middle" font-size="8.5" fill="#4ade8077">@music-manager/types</text>
+  <text x="710" y="338" text-anchor="middle" font-size="8.5" fill="#4ade8077">consumed by web + desktop</text>
+  <text x="710" y="353" text-anchor="middle" font-size="8.5" fill="#4ade8077">via pnpm workspace</text>
+
+  <!-- ===== SUPABASE BACKEND ===== -->
+  <rect x="16" y="508" width="580" height="96" rx="8" fill="#0d1f2d" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="32" y="527" font-size="10.5" fill="#7dd3fc" font-weight="600">Supabase (PostgreSQL + Auth)</text>
+
+  <!-- DB tables -->
+  <rect x="32" y="535" width="100" height="54" rx="4" fill="#0f172a" stroke="#38bdf844" stroke-width="1"/>
+  <text x="82" y="552" text-anchor="middle" font-size="9.5" fill="#7dd3fc">projects</text>
+  <text x="82" y="567" text-anchor="middle" font-size="8.5" fill="#888">RLS · triggers</text>
+  <text x="82" y="580" text-anchor="middle" font-size="8.5" fill="#888">cover_url · bpm</text>
+
+  <rect x="142" y="535" width="100" height="54" rx="4" fill="#0f172a" stroke="#38bdf844" stroke-width="1"/>
+  <text x="192" y="552" text-anchor="middle" font-size="9.5" fill="#7dd3fc">tags</text>
+  <text x="192" y="567" text-anchor="middle" font-size="8.5" fill="#888">project_tags</text>
+  <text x="192" y="580" text-anchor="middle" font-size="8.5" fill="#888">(join table)</text>
+
+  <rect x="252" y="535" width="100" height="54" rx="4" fill="#0f172a" stroke="#38bdf844" stroke-width="1"/>
+  <text x="302" y="552" text-anchor="middle" font-size="9.5" fill="#7dd3fc">collaborators</text>
+  <text x="302" y="567" text-anchor="middle" font-size="8.5" fill="#888">roles · email</text>
+  <text x="302" y="580" text-anchor="middle" font-size="8.5" fill="#888">0002 migration</text>
+
+  <rect x="362" y="535" width="100" height="54" rx="4" fill="#0f172a" stroke="#38bdf844" stroke-width="1"/>
+  <text x="412" y="552" text-anchor="middle" font-size="9.5" fill="#7dd3fc">folder_scans</text>
+  <text x="412" y="567" text-anchor="middle" font-size="8.5" fill="#888">scan_result JSON</text>
+  <text x="412" y="580" text-anchor="middle" font-size="8.5" fill="#888">root_path</text>
+
+  <rect x="472" y="535" width="100" height="54" rx="4" fill="#0f172a" stroke="#38bdf844" stroke-width="1"/>
+  <text x="522" y="552" text-anchor="middle" font-size="9.5" fill="#7dd3fc">user_settings</text>
+  <text x="522" y="567" text-anchor="middle" font-size="8.5" fill="#888">daw_root · theme</text>
+  <text x="522" y="580" text-anchor="middle" font-size="8.5" fill="#888">updated_at</text>
+
+  <!-- Auth.users note -->
+  <text x="596" y="535" font-size="9" fill="#38bdf866">auth.users</text>
+  <text x="596" y="549" font-size="9" fill="#38bdf866">(Supabase</text>
+  <text x="596" y="563" font-size="9" fill="#38bdf866"> managed)</text>
+
+  <!-- ===== ARROWS ===== -->
+  <line x1="156" y1="480" x2="156" y2="507" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 2" marker-end="url(#arrblue)"/>
+  <line x1="412" y1="480" x2="412" y2="507" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 2" marker-end="url(#arrblue)"/>
+  <line x1="513" y1="163" x2="513" y2="204" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 2" marker-end="url(#arrblue)"/>
+  <line x1="618" y1="260" x2="596" y2="260" stroke="#4ade80" stroke-width="1.2" marker-end="url(#arrgreen)"/>
+  <line x1="650" y1="205" x2="596" y2="145" stroke="#4ade80" stroke-width="1" stroke-dasharray="4 2" marker-end="url(#arrgreen)"/>
+
+  <defs>
+    <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0,0 L7,3.5 L0,7 Z" fill="#555"/>
+    </marker>
+    <marker id="arrblue" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0,0 L7,3.5 L0,7 Z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrgreen" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0,0 L7,3.5 L0,7 Z" fill="#4ade80"/>
+    </marker>
+  </defs>
+</svg>

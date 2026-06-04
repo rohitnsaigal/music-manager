@@ -28,7 +28,9 @@
       "Bash(wait)",
       "mcp__b8e2730c-0ca6-49b5-84b5-3f8c7941315e__list_issues",
       "mcp__b8e2730c-0ca6-49b5-84b5-3f8c7941315e__get_issue",
-      "Bash(npx tsc *)"
+      "Bash(npx tsc *)",
+      "Bash(git checkout *)",
+      "mcp__b8e2730c-0ca6-49b5-84b5-3f8c7941315e__save_issue"
     ]
   }
 }

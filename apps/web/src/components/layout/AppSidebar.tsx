@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutList, Columns3, Settings, FolderOpen, LogOut, Music2, Sparkles } from "lucide-react";
+import { LayoutList, Columns3, Settings, FolderOpen, LogOut, Music2, Sparkles, Headphones } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -11,6 +11,7 @@ import { useUIStore } from "@/stores/uiStore";
 const navItems = [
   { href: "/projects", icon: LayoutList, label: "Projects" },
   { href: "/projects/board", icon: Columns3, label: "Board" },
+  { href: "/session", icon: Headphones, label: "Session" },
   { href: "/setup", icon: Sparkles, label: "Import & Organize" },
   { href: "/settings/folders", icon: FolderOpen, label: "Folders" },
   { href: "/settings", icon: Settings, label: "Settings" },

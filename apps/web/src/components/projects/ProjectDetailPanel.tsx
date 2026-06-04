@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { X, FolderOpen, Pencil, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { X, FolderOpen, Pencil, Trash2, Headphones } from "lucide-react";
 import { useProjects, useUpdateProject, useDeleteProject } from "@/hooks/useProjects";
 import { useAuth } from "@/providers/AuthProvider";
 import { useUIStore } from "@/stores/uiStore";
+import { useSessionStore } from "@/stores/sessionStore";
 import { StatusBadge } from "./StatusBadge";
 import { PriorityIcon } from "./PriorityIcon";
 import { TagPill } from "./TagPill";
@@ -15,12 +17,21 @@ import { isTauri } from "@/lib/tauri/platform";
 
 export function ProjectDetailPanel() {
   const { user } = useAuth();
+  const router = useRouter();
   const { selectedProjectId, setSelectedProjectId } = useUIStore();
+  const { startSession } = useSessionStore();
   const [editing, setEditing] = useState(false);
   const { data: projects } = useProjects(user?.id);
   const deleteProject = useDeleteProject();
 
   const project = projects?.find((p) => p.id === selectedProjectId);
+
+  function handleStartSession() {
+    if (!project) return;
+    startSession(project.id);
+    setSelectedProjectId(null);
+    router.push("/session");
+  }
 
   if (!project) return null;
 
@@ -44,6 +55,14 @@ export function ProjectDetailPanel() {
         <div className="flex items-center gap-1">
           {!editing && (
             <>
+              <button
+                onClick={handleStartSession}
+                className="flex items-center gap-1 px-2 py-1 text-xs text-indigo-400 hover:text-indigo-300 bg-indigo-600/10 hover:bg-indigo-600/20 border border-indigo-500/20 rounded-md transition-colors mr-1"
+                title="Start session"
+              >
+                <Headphones size={12} />
+                Session
+              </button>
               <button
                 onClick={() => setEditing(true)}
                 className="p-1.5 text-[#666] hover:text-white rounded transition-colors"

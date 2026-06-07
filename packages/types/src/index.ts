@@ -80,6 +80,8 @@ export interface FolderEntry {
   has_session_file?: boolean;
   sub_folder_count?: number;
   total_file_count?: number;
+  // Present when a .music-manager sidecar file exists in the folder
+  sidecar_project_id?: string;
 }
 
 export interface UserSettings {

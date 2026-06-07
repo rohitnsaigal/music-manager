@@ -12,3 +12,12 @@ export async function revealInFinder(path: string): Promise<void> {
   const { revealItemInDir } = await import("@tauri-apps/plugin-opener");
   await revealItemInDir(path);
 }
+
+export async function writeProjectLink(
+  folderPath: string,
+  projectId: string
+): Promise<void> {
+  if (!isTauri()) return;
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("write_project_link", { folderPath, projectId });
+}

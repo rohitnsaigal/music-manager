@@ -25,7 +25,11 @@
       "Bash(git commit *)",
       "Bash(pnpm vitest *)",
       "Bash(cargo check *)",
-      "Bash(wait)"
+      "Bash(wait)",
+      "Bash(git checkout *)",
+      "Bash(npx tsc *)",
+      "mcp__b8e2730c-0ca6-49b5-84b5-3f8c7941315e__save_issue",
+      "Bash(git push *)"
     ]
   }
 }

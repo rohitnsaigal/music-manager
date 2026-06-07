@@ -34,7 +34,12 @@
       "Bash(git mv *)",
       "Bash(supabase --version)",
       "Bash(supabase init *)",
-      "Bash(supabase link *)"
+      "Bash(supabase link *)",
+      "Bash(git push *)",
+      "Bash(gh pr create --base mm-9-organize-flow --title 'MM-40 MM-41: Session View MVP — entry screen, workspace, ALS sync, collaborators' --body ' *)",
+      "Bash(find ~/Music -name \"*.als\" 2>/dev/null | head -5)",
+      "Bash(git fetch *)",
+      "Bash(git pull *)"
     ]
   }
 }

@@ -70,7 +70,10 @@ export function useCreateProject(): UseMutationResult<
       qc.invalidateQueries({ queryKey: PROJECTS_KEY });
       toast.success(`"${project.title}" created`);
     },
-    onError: () => toast.error("Failed to create project"),
+    onError: (err) => {
+      console.error("[useCreateProject]", err);
+      toast.error(`Failed to create project: ${err.message}`);
+    },
   });
 }
 
@@ -113,7 +116,8 @@ export function useUpdateProject(): UseMutationResult<
         ctx.prev.forEach(([key, value]: any) =>
           qc.setQueryData(key, value)
         );
-      toast.error("Failed to update project");
+      console.error("[useUpdateProject]", _err);
+      toast.error(`Failed to update project: ${_err.message}`);
     },
     onSettled: () => qc.invalidateQueries({ queryKey: PROJECTS_KEY }),
   });
@@ -140,7 +144,10 @@ export function useDeleteProject(): UseMutationResult<
       qc.invalidateQueries({ queryKey: PROJECTS_KEY });
       toast.success("Project deleted");
     },
-    onError: () => toast.error("Failed to delete project"),
+    onError: (err) => {
+      console.error("[useDeleteProject]", err);
+      toast.error(`Failed to delete project: ${err.message}`);
+    },
   });
 }
 
@@ -175,6 +182,9 @@ export function useBulkCreateProjects(): UseMutationResult<
       qc.invalidateQueries({ queryKey: PROJECTS_KEY });
       toast.success(`Created ${created.length} project${created.length !== 1 ? "s" : ""}`);
     },
-    onError: () => toast.error("Failed to create projects"),
+    onError: (err) => {
+      console.error("[useBulkCreateProjects]", err);
+      toast.error(`Failed to create projects: ${err.message}`);
+    },
   });
 }

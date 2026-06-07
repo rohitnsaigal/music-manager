@@ -1,5 +1,7 @@
+use flate2::read::GzDecoder;
 use serde::Serialize;
 use std::fs;
+use std::io::Read;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 
@@ -17,6 +19,48 @@ pub struct FolderEntry {
     pub total_file_count: u32,
     /// Present when a `.music-manager` sidecar exists in the folder.
     pub sidecar_project_id: Option<String>,
+    /// BPM extracted from the Ableton .als session file, if present.
+    pub bpm: Option<f32>,
+}
+
+/// Reads BPM from an Ableton Live `.als` file in `dir`.
+///
+/// `.als` files are gzip-compressed XML. The master tempo lives at:
+///   `<Tempo><Manual Value="120" />`
+/// We decompress the first 512 KB (enough to reach MasterTrack) and do a
+/// simple string search — no XML parser dependency required.
+fn extract_als_bpm(dir: &Path) -> Option<f32> {
+    // Find the first .als file in the directory (shallow — don't recurse)
+    let als_path = fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .find(|e| {
+            e.path()
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .map(|ext| ext.eq_ignore_ascii_case("als"))
+                .unwrap_or(false)
+        })
+        .map(|e| e.path())?;
+
+    let file = fs::File::open(&als_path).ok()?;
+    let decoder = GzDecoder::new(file);
+    let mut content = Vec::new();
+    // Read up to 512 KB of decompressed XML — the Tempo block is near the top
+    let _ = decoder.take(512 * 1024).read_to_end(&mut content);
+    if content.is_empty() {
+        return None;
+    }
+    let text = std::str::from_utf8(&content).ok()?;
+
+    // Locate the <Tempo> block, then the first <Manual Value="…"> inside it
+    let tempo_pos = text.find("<Tempo>")?;
+    let after_tempo = &text[tempo_pos..];
+    let prefix = "<Manual Value=\"";
+    let val_start = after_tempo.find(prefix)? + prefix.len();
+    let after_val = &after_tempo[val_start..];
+    let val_end = after_val.find('"')?;
+    after_val[..val_end].parse::<f32>().ok()
 }
 
 /// Reads the project UUID from a `.music-manager` sidecar file, if present.
@@ -227,8 +271,14 @@ fn discover_projects(dir: &Path, depth: u32, max_depth: u32, result: &mut Vec<Fo
                 .map(|d| d.as_secs() as i64);
             let daw_hint = detect_daw(&path);
             let stats = collect_stats(&path, 0);
-
             let sidecar_project_id = read_sidecar(&path);
+
+            // Extract BPM from .als for Ableton projects
+            let bpm = match daw_hint.as_deref() {
+                Some("Ableton Live") => extract_als_bpm(&path),
+                _ => None,
+            };
+
             result.push(FolderEntry {
                 name,
                 path: entry_path,
@@ -241,6 +291,7 @@ fn discover_projects(dir: &Path, depth: u32, max_depth: u32, result: &mut Vec<Fo
                 sub_folder_count: stats.sub_folder_count,
                 total_file_count: stats.total_file_count,
                 sidecar_project_id,
+                bpm,
             });
         } else {
             // Container folder — recurse to find projects inside

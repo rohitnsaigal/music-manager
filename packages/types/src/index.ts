@@ -82,6 +82,8 @@ export interface FolderEntry {
   total_file_count?: number;
   // Present when a .music-manager sidecar file exists in the folder
   sidecar_project_id?: string;
+  // BPM extracted from the Ableton .als session file (Ableton projects only)
+  bpm?: number | null;
 }
 
 export interface UserSettings {

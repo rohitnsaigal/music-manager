@@ -5,6 +5,8 @@ import { X } from "lucide-react";
 import type { FolderEntry } from "@music-manager/types";
 import { useProjects, useUpdateProject } from "@/hooks/useProjects";
 import { useAuth } from "@/providers/AuthProvider";
+import { writeProjectLink } from "@/lib/tauri/fs";
+import { isTauri } from "@/lib/tauri/platform";
 import { toast } from "sonner";
 
 interface Props {
@@ -25,6 +27,12 @@ export function FolderLinkModal({ folder, onClose }: Props) {
       userId: user.id,
       linked_folder_path: folder.path,
     });
+    // Write sidecar so the folder can be auto-relinked even if moved
+    if (isTauri()) {
+      await writeProjectLink(folder.path, selectedId).catch(() => {
+        // Non-fatal — link still works, just no sidecar
+      });
+    }
     toast.success("Folder linked to project");
     onClose();
   }

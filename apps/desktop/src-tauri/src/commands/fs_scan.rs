@@ -15,6 +15,17 @@ pub struct FolderEntry {
     pub has_session_file: bool,
     pub sub_folder_count: u32,
     pub total_file_count: u32,
+    /// Present when a `.music-manager` sidecar exists in the folder.
+    pub sidecar_project_id: Option<String>,
+}
+
+/// Reads the project UUID from a `.music-manager` sidecar file, if present.
+fn read_sidecar(dir: &Path) -> Option<String> {
+    let content = std::fs::read_to_string(dir.join(".music-manager")).ok()?;
+    let prefix = "\"project_id\":\"";
+    let start = content.find(prefix)? + prefix.len();
+    let end = content[start..].find('"')?;
+    Some(content[start..start + end].to_string())
 }
 
 const DAW_EXTENSIONS: &[(&str, &str)] = &[
@@ -217,6 +228,7 @@ fn discover_projects(dir: &Path, depth: u32, max_depth: u32, result: &mut Vec<Fo
             let daw_hint = detect_daw(&path);
             let stats = collect_stats(&path, 0);
 
+            let sidecar_project_id = read_sidecar(&path);
             result.push(FolderEntry {
                 name,
                 path: entry_path,
@@ -228,6 +240,7 @@ fn discover_projects(dir: &Path, depth: u32, max_depth: u32, result: &mut Vec<Fo
                 has_session_file: stats.has_session_file,
                 sub_folder_count: stats.sub_folder_count,
                 total_file_count: stats.total_file_count,
+                sidecar_project_id,
             });
         } else {
             // Container folder — recurse to find projects inside

@@ -6,11 +6,16 @@ import { isTauri } from "@/lib/tauri/platform";
 import { scanDawFolder } from "@/lib/tauri/fs";
 import { suggestStage } from "@/lib/tauri/analysis";
 import { useOrganizeStore } from "@/stores/organizeStore";
+import { useProjects } from "@/hooks/useProjects";
+import { useAuth } from "@/providers/AuthProvider";
 import type { FolderEntry } from "@music-manager/types";
-import { FolderOpen, Loader2, Music2, ArrowRight } from "lucide-react";
+import { FolderOpen, Loader2, Music2, ArrowRight, CheckCircle2 } from "lucide-react";
+import { toast } from "sonner";
 
 export default function SetupPage() {
   const router = useRouter();
+  const { user } = useAuth();
+  const { data: projects } = useProjects(user?.id);
   const { startSession } = useOrganizeStore();
   const [path, setPath] = useState("");
   const [scanning, setScanning] = useState(false);
@@ -18,6 +23,14 @@ export default function SetupPage() {
   const [error, setError] = useState<string | null>(null);
 
   const canUseTauri = isTauri();
+
+  // Split scanned results into already-linked vs new
+  const alreadyLinked = (scanned ?? []).filter(
+    (e) => e.sidecar_project_id && projects?.some((p) => p.id === e.sidecar_project_id)
+  );
+  const newEntries = (scanned ?? []).filter(
+    (e) => !e.sidecar_project_id || !projects?.some((p) => p.id === e.sidecar_project_id)
+  );
 
   async function pickFolder() {
     try {
@@ -28,7 +41,7 @@ export default function SetupPage() {
         setScanned(null);
         setError(null);
       }
-    } catch (e) {
+    } catch {
       setError("Could not open folder picker.");
     }
   }
@@ -50,7 +63,13 @@ export default function SetupPage() {
 
   function startOrganizing() {
     if (!scanned) return;
-    const organizeEntries = scanned.map((entry) => ({
+
+    if (newEntries.length === 0) {
+      toast.info("All folders are already linked to existing projects.");
+      return;
+    }
+
+    const organizeEntries = newEntries.map((entry) => ({
       entry,
       decision: null as null,
       suggestedStage: suggestStage(entry),
@@ -135,15 +154,23 @@ export default function SetupPage() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-white font-medium text-sm">
-                          {scanned.length} project{scanned.length !== 1 ? "s" : ""} found
+                          {newEntries.length} new{newEntries.length !== 1 ? "s" : ""} to organize
+                          {alreadyLinked.length > 0 && (
+                            <span className="text-xs text-[#555] ml-2 font-normal">
+                              · {alreadyLinked.length} already linked
+                            </span>
+                          )}
                         </p>
                         <p className="text-xs text-[#555] mt-0.5">
-                          Ready to categorize in the organize flow
+                          {newEntries.length > 0
+                            ? "Ready to categorize in the organize flow"
+                            : "Nothing new to organize"}
                         </p>
                       </div>
                       <button
                         onClick={startOrganizing}
-                        className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition-colors"
+                        disabled={newEntries.length === 0}
+                        className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
                       >
                         Start organizing
                         <ArrowRight size={14} />
@@ -152,14 +179,37 @@ export default function SetupPage() {
 
                     {/* Preview list */}
                     <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
-                      {scanned.map((e) => (
-                        <div key={e.path} className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#0f0f0f]">
-                          <span className="text-sm text-white truncate">{e.name}</span>
-                          {e.daw_hint && (
-                            <span className="text-xs text-[#555] flex-shrink-0 ml-2">{e.daw_hint}</span>
-                          )}
-                        </div>
-                      ))}
+                      {scanned.map((e) => {
+                        const linked = e.sidecar_project_id &&
+                          projects?.find((p) => p.id === e.sidecar_project_id);
+                        return (
+                          <div
+                            key={e.path}
+                            className={`flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#0f0f0f] ${linked ? "opacity-50" : ""}`}
+                          >
+                            <span className="text-sm text-white truncate">{e.name}</span>
+                            <div className="flex items-center gap-2 flex-shrink-0 ml-2">
+                              {linked ? (
+                                <span className="flex items-center gap-1 text-xs text-green-400">
+                                  <CheckCircle2 size={10} />
+                                  {linked.title}
+                                </span>
+                              ) : (
+                                <>
+                                  {e.bpm && (
+                                    <span className="text-xs font-mono text-[#555]">
+                                      {Math.round(e.bpm)} BPM
+                                    </span>
+                                  )}
+                                  {e.daw_hint && (
+                                    <span className="text-xs text-[#555]">{e.daw_hint}</span>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </>
                 )}

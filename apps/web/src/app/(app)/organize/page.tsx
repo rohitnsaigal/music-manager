@@ -74,6 +74,7 @@ export default function OrganizePage() {
           status: item.decision as ProjectStatus,
           priority: "medium",
           daw: item.entry.daw_hint ?? undefined,
+          bpm: item.entry.bpm ? Math.round(item.entry.bpm) : undefined,
           linked_folder_path: item.entry.path,
         })),
       });
@@ -220,6 +221,10 @@ export default function OrganizePage() {
               {
                 label: "Est. audio",
                 value: estimateAudioDuration(entry.audio_size_bytes ?? 0) ?? "—",
+              },
+              {
+                label: "BPM",
+                value: entry.bpm ? Math.round(entry.bpm) : "—",
               },
               {
                 label: "Last modified",

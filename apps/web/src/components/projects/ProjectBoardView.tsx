@@ -6,7 +6,6 @@ import { PROJECT_STATUSES, PROJECT_STATUS_LABELS, PROJECT_STATUS_COLORS } from "
 import { useUpdateProject } from "@/hooks/useProjects";
 import { useAuth } from "@/providers/AuthProvider";
 import { useUIStore } from "@/stores/uiStore";
-import { StatusBadge } from "./StatusBadge";
 import { PriorityIcon } from "./PriorityIcon";
 import { TagPill } from "./TagPill";
 import { cn } from "@/lib/utils";
@@ -21,8 +20,11 @@ export function ProjectBoardView({ projects }: Props) {
   const { setSelectedProjectId } = useUIStore();
 
   function onDragEnd(result: DropResult) {
-    if (!result.destination || !user) return;
-    const { draggableId, destination } = result;
+    const { source, destination, draggableId } = result;
+    if (!destination || !user) return;
+    // No-op: dropped in same column
+    if (source.droppableId === destination.droppableId) return;
+
     const newStatus = destination.droppableId as ProjectStatus;
     updateProject.mutate({ id: draggableId, userId: user.id, status: newStatus });
   }
@@ -60,6 +62,11 @@ export function ProjectBoardView({ projects }: Props) {
                       snapshot.isDraggingOver ? "bg-[#1a1a1a]" : "bg-transparent"
                     )}
                   >
+                    {cols.length === 0 && !snapshot.isDraggingOver && (
+                      <div className="flex items-center justify-center h-10 rounded border border-dashed border-[#222]">
+                        <span className="text-xs text-[#333]">Empty</span>
+                      </div>
+                    )}
                     {cols.map((project, index) => (
                       <Draggable
                         key={project.id}

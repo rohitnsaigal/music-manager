@@ -1,12 +1,55 @@
 "use client";
 
-import { LayoutList, Columns3, Plus } from "lucide-react";
+import { LayoutList, Columns3, Plus, Music } from "lucide-react";
 import Link from "next/link";
 import { useProjects } from "@/hooks/useProjects";
 import { useAuth } from "@/providers/AuthProvider";
 import { useUIStore } from "@/stores/uiStore";
 import { ProjectBoardView } from "@/components/projects/ProjectBoardView";
 import { ProjectForm } from "@/components/projects/ProjectForm";
+import { Skeleton } from "@/components/ui/skeleton";
+
+function BoardSkeleton() {
+  const colCards = [3, 2, 1, 2];
+  return (
+    <div className="flex gap-3 pb-4 px-4">
+      {colCards.map((cardCount, col) => (
+        <div key={col} className="flex-shrink-0 w-[240px]">
+          <div className="flex items-center gap-2 mb-3">
+            <Skeleton className="w-2 h-2 rounded-full bg-[#252525]" />
+            <Skeleton className="h-3 w-24 bg-[#252525]" />
+          </div>
+          <div className="flex flex-col gap-2">
+            {Array.from({ length: cardCount }).map((_, i) => (
+              <Skeleton key={i} className="h-[88px] w-full rounded-lg bg-[#1e1e1e]" />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EmptyBoardState({ onCreateProject }: { onCreateProject: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center h-64 gap-4">
+      <div className="w-12 h-12 rounded-full bg-[#1a1a1a] border border-[#2a2a2a] flex items-center justify-center">
+        <Music size={20} className="text-[#555]" />
+      </div>
+      <div className="text-center">
+        <p className="text-sm text-[#aaa] mb-1">No projects yet</p>
+        <p className="text-xs text-[#555]">Start tracking your first music project</p>
+      </div>
+      <button
+        onClick={onCreateProject}
+        className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-md transition-colors"
+      >
+        <Plus size={13} />
+        Create first project
+      </button>
+    </div>
+  );
+}
 
 export default function BoardPage() {
   const { user } = useAuth();
@@ -51,11 +94,11 @@ export default function BoardPage() {
       {/* Board */}
       <div className="flex-1 overflow-auto pt-4">
         {isLoading ? (
-          <div className="flex items-center justify-center h-32">
-            <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-          </div>
+          <BoardSkeleton />
+        ) : !projects?.length ? (
+          <EmptyBoardState onCreateProject={() => setCreateDialogOpen(true)} />
         ) : (
-          <ProjectBoardView projects={projects ?? []} />
+          <ProjectBoardView projects={projects} />
         )}
       </div>
 

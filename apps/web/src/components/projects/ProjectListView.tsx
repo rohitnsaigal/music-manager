@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Project } from "@music-manager/types";
 import { StatusBadge } from "./StatusBadge";
 import { PriorityIcon } from "./PriorityIcon";
@@ -14,37 +14,58 @@ interface Props {
 
 export function ProjectListView({ projects }: Props) {
   const { selectedProjectId, setSelectedProjectId } = useUIStore();
-  const selectedRef = useRef<HTMLTableRowElement | null>(null);
+  const [cursorIdx, setCursorIdx] = useState(-1);
+  const rowRefs = useRef<(HTMLTableRowElement | null)[]>([]);
+
+  // Sync cursor when selectedProjectId changes externally (e.g. from command palette)
+  useEffect(() => {
+    if (selectedProjectId) {
+      const idx = projects.findIndex((p) => p.id === selectedProjectId);
+      if (idx >= 0) setCursorIdx(idx);
+    }
+  }, [selectedProjectId, projects]);
+
+  // Scroll cursor row into view
+  useEffect(() => {
+    if (cursorIdx >= 0 && cursorIdx < projects.length) {
+      rowRefs.current[cursorIdx]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [cursorIdx, projects.length]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      // Don't intercept when focus is inside an input
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (!projects.length) return;
-      const idx = projects.findIndex((p) => p.id === selectedProjectId);
 
       if (e.key === "ArrowDown") {
         e.preventDefault();
-        const next = projects[Math.min(idx + 1, projects.length - 1)];
-        setSelectedProjectId(next.id);
+        setCursorIdx((prev) =>
+          prev < 0 ? 0 : Math.min(prev + 1, projects.length - 1)
+        );
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        const prev = projects[Math.max(idx - 1, 0)];
-        setSelectedProjectId(prev.id);
+        setCursorIdx((prev) =>
+          prev < 0 ? 0 : Math.max(prev - 1, 0)
+        );
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (cursorIdx >= 0 && cursorIdx < projects.length) {
+          const p = projects[cursorIdx];
+          setSelectedProjectId(selectedProjectId === p.id ? null : p.id);
+        }
       } else if (e.key === "Escape") {
-        setSelectedProjectId(null);
+        if (selectedProjectId) {
+          setSelectedProjectId(null);
+        } else {
+          setCursorIdx(-1);
+        }
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [projects, selectedProjectId, setSelectedProjectId]);
-
-  if (projects.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center h-64 text-[#555]">
-        <p className="text-sm mb-1">No projects yet</p>
-        <p className="text-xs">Press C to create your first project</p>
-      </div>
-    );
-  }
+  }, [projects, selectedProjectId, cursorIdx, setSelectedProjectId]);
 
   return (
     <div className="w-full overflow-x-auto">
@@ -63,19 +84,23 @@ export function ProjectListView({ projects }: Props) {
           </tr>
         </thead>
         <tbody>
-          {projects.map((project) => {
+          {projects.map((project, idx) => {
             const isSelected = project.id === selectedProjectId;
+            const isCursor = idx === cursorIdx && !isSelected;
             return (
               <tr
                 key={project.id}
-                ref={isSelected ? selectedRef : null}
-                onClick={() =>
-                  setSelectedProjectId(isSelected ? null : project.id)
-                }
+                ref={(el) => { rowRefs.current[idx] = el; }}
+                onClick={() => {
+                  setCursorIdx(idx);
+                  setSelectedProjectId(isSelected ? null : project.id);
+                }}
                 className={cn(
                   "border-b border-[#181818] cursor-pointer transition-colors h-10",
                   isSelected
                     ? "bg-indigo-500/10"
+                    : isCursor
+                    ? "bg-[#1a1a1a]"
                     : "hover:bg-[#161616]"
                 )}
               >

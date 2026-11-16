@@ -8,22 +8,27 @@ export default function CallbackPage() {
   const router = useRouter();
 
   useEffect(() => {
-    const supabase = getSupabaseClient();
+    async function handleCallback() {
+      const supabase = getSupabaseClient();
 
-    // Magic links use PKCE — Supabase sends a `code` param to this URL.
-    // We must explicitly exchange it for a session.
-    const code = new URLSearchParams(window.location.search).get("code");
+      // Magic links use PKCE — Supabase sends a `code` param to this URL.
+      // detectSessionInUrl is disabled on the client so only this explicit
+      // call exchanges the code (avoids a race with createBrowserClient's
+      // auto-detection that would consume the code-verifier first).
+      const code = new URLSearchParams(window.location.search).get("code");
 
-    if (code) {
-      supabase.auth.exchangeCodeForSession(code).then(({ error }: { error: unknown }) => {
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (error) console.error("[callback] exchangeCodeForSession:", error.message);
         router.replace(error ? "/login" : "/projects");
-      });
-    } else {
-      // Fallback: check if a session already exists (e.g. OAuth redirect)
-      supabase.auth.getSession().then(({ data }: { data: { session: unknown } }) => {
+      } else {
+        // Fallback: check if a session already exists (e.g. OAuth redirect)
+        const { data } = await supabase.auth.getSession();
         router.replace(data.session ? "/projects" : "/login");
-      });
+      }
     }
+
+    handleCallback();
   }, [router]);
 
   return (
